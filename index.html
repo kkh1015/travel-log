@@ -184,7 +184,7 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/full.umd.js"></script>
   <script>
     const map = L.map('map', { zoomControl: false }).setView([36.5, 127.8], 7);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -258,9 +258,10 @@
       const extracted = [];
       for (const file of files) {
         try {
-          const exif = await exifr.parse(file, ['DateTimeOriginal', 'latitude', 'longitude']);
-          if (exif && exif.latitude && exif.longitude) {
-            const d = exif.DateTimeOriginal ? new Date(exif.DateTimeOriginal) : new Date(file.lastModified);
+          const gps = await exifr.gps(file);
+          const exif = await exifr.parse(file, ['DateTimeOriginal']);
+          if (gps && gps.latitude && gps.longitude) {
+            const d = (exif && exif.DateTimeOriginal) ? new Date(exif.DateTimeOriginal) : new Date(file.lastModified);
             const pad = n => String(n).padStart(2, '0');
             const dateStr = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
             const timeStr = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -268,16 +269,16 @@
               timestamp: d.getTime(),
               dateStr,
               timeStr,
-              lat: exif.latitude,
-              lng: exif.longitude,
-              label: `${exif.latitude.toFixed(4)}, ${exif.longitude.toFixed(4)}`,
+              lat: gps.latitude,
+              lng: gps.longitude,
+              label: `${gps.latitude.toFixed(4)}, ${gps.longitude.toFixed(4)}`,
               count: 1
             });
           }
         } catch (_) {}
       }
       if (!extracted.length) {
-        alert('선택한 사진에서 GPS 위치 정보를 찾지 못했습니다.');
+        alert('선택한 사진에서 GPS 위치 정보를 찾지 못했습니다.\n사진 선택 시 하단 [옵션]에서 "위치"가 켜져 있는지 확인해 주세요.');
         return;
       }
       processAndSave(extracted);
