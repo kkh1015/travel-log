@@ -51,8 +51,19 @@
       background: #e2e8f0;
       color: var(--text);
     }
+    #statusBanner {
+      display: none;
+      background: #eff6ff;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      padding: 6px 12px;
+      border-bottom: 1px solid #bfdbfe;
+      z-index: 900;
+    }
     #map {
-      flex: 1.1;
+      flex: 1.05;
       width: 100%;
       z-index: 1;
     }
@@ -139,10 +150,33 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
     }
-    .item-time { font-size: 12px; color: var(--primary); font-weight: 600; margin-bottom: 3px; }
-    .item-loc { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+    .item-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .item-time { font-size: 12px; color: var(--primary); font-weight: 600; margin-bottom: 4px; }
+    .item-loc {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 3px;
+      color: var(--text);
+      word-break: keep-all;
+    }
     .item-sub { font-size: 11px; color: var(--sub); }
+    .thumb {
+      width: 58px;
+      height: 58px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: #e2e8f0;
+    }
     .marker-pin {
       background: #2563eb;
       color: white;
@@ -170,6 +204,7 @@
       </label>
     </div>
   </header>
+  <div id="statusBanner"></div>
 
   <div id="map"></div>
 
@@ -185,6 +220,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exifr/dist/full.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
   <script>
     const map = L.map('map', { zoomControl: false }).setView([36.5, 127.8], 7);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -196,16 +232,27 @@
     let allPoints = [];
     let selectedDay = 'ALL';
 
+    function setStatus(msg) {
+      const el = document.getElementById('statusBanner');
+      if (!msg) {
+        el.style.display = 'none';
+      } else {
+        el.textContent = msg;
+        el.style.display = 'block';
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
       const raw = params.get('d');
       if (raw) {
         parseShortcutText(decodeURIComponent(raw));
       } else {
-        const saved = localStorage.getItem('travel_points_v1');
+        const saved = localStorage.getItem('travel_points_v2');
         if (saved) {
           allPoints = JSON.parse(saved);
           renderAll();
+          resolveMissingAddresses();
         }
       }
     });
@@ -240,7 +287,9 @@
             timeStr: dt.split(' ')[1] || '',
             lat,
             lng,
-            label: name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+            label: name || '주소 확인 중...',
+            resolved: Boolean(name),
+            thumb: null,
             count: 1
           });
         }
@@ -252,9 +301,43 @@
       processAndSave(parsed);
     }
 
+    // 이미지 파일을 140px 경량 JPEG DataURL 썸네일로 변환 (HEIC 지원 포함)
+    async function createThumbnail(file) {
+      try {
+        let blob = file;
+        const isHeic = file.type === 'image/heic' || file.type === 'image/heif' || /\.heic$/i.test(file.name);
+        if (isHeic && window.heic2any) {
+          const converted = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.5 });
+          blob = Array.isArray(converted) ? converted[0] : converted;
+        }
+        const url = URL.createObjectURL(blob);
+        return await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxSize = 140;
+            let w = img.width, h = img.height;
+            if (w > h) { if (w > maxSize) { h *= maxSize / w; w = maxSize; } }
+            else { if (h > maxSize) { w *= maxSize / h; h = maxSize; } }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL('image/jpeg', 0.65));
+          };
+          img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+          img.src = url;
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
     document.getElementById('photoInput').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files);
       if (!files.length) return;
+      setStatus(`사진 ${files.length}장 분석 중...`);
+
       const extracted = [];
       for (const file of files) {
         try {
@@ -271,17 +354,44 @@
               timeStr,
               lat: gps.latitude,
               lng: gps.longitude,
-              label: `${gps.latitude.toFixed(4)}, ${gps.longitude.toFixed(4)}`,
+              label: '주소 확인 중...',
+              resolved: false,
+              fileRef: file,
+              thumb: null,
               count: 1
             });
           }
         } catch (_) {}
       }
+
       if (!extracted.length) {
+        setStatus('');
         alert('선택한 사진에서 GPS 위치 정보를 찾지 못했습니다.\n사진 선택 시 하단 [옵션]에서 "위치"가 켜져 있는지 확인해 주세요.');
         return;
       }
-      processAndSave(extracted);
+
+      // 시간순 정렬 및 150m 이내 클러스터링 후 대표 사진 1장만 썸네일 생성
+      extracted.sort((a, b) => a.timestamp - b.timestamp);
+      const clustered = [];
+      for (const pt of extracted) {
+        const prev = clustered[clustered.length - 1];
+        if (prev && prev.dateStr === pt.dateStr && getDistanceMeters(prev.lat, prev.lng, pt.lat, pt.lng) < 150) {
+          prev.count += 1;
+          prev.endTimeStr = pt.timeStr;
+        } else {
+          clustered.push({ ...pt });
+        }
+      }
+
+      setStatus('대표 사진 썸네일 생성 중...');
+      for (const item of clustered) {
+        if (item.fileRef) {
+          item.thumb = await createThumbnail(item.fileRef);
+          delete item.fileRef;
+        }
+      }
+
+      saveAndRender(clustered);
     });
 
     function processAndSave(rawPoints) {
@@ -296,10 +406,63 @@
           clustered.push({ ...pt });
         }
       }
-      allPoints = clustered;
-      localStorage.setItem('travel_points_v1', JSON.stringify(allPoints));
+      saveAndRender(clustered);
+    }
+
+    function saveAndRender(points) {
+      allPoints = points;
+      try {
+        localStorage.setItem('travel_points_v2', JSON.stringify(allPoints));
+      } catch (_) {
+        // 용량 초과 시 썸네일 제외 후 좌표만 저장
+        const lite = allPoints.map(p => ({ ...p, thumb: null }));
+        localStorage.setItem('travel_points_v2', JSON.stringify(lite));
+      }
       selectedDay = 'ALL';
       renderAll();
+      resolveMissingAddresses();
+    }
+
+    // 위도·경도를 시/군/구/동 간략 한국어 주소로 순차 변환
+    async function resolveMissingAddresses() {
+      const targets = allPoints.filter(p => !p.resolved);
+      if (!targets.length) {
+        setStatus('');
+        return;
+      }
+
+      for (let i = 0; i < targets.length; i++) {
+        const pt = targets[i];
+        setStatus(`방문지 주소 변환 중 (${i + 1}/${targets.length})...`);
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${pt.lat}&lon=${pt.lng}&accept-language=ko`);
+          if (res.ok) {
+            const data = await res.json();
+            const addr = data.address || {};
+            const parts = [
+              addr.province || addr.state || addr.city,
+              addr.city !== (addr.province || addr.state) ? addr.city : null,
+              addr.borough || addr.county || addr.district,
+              addr.suburb || addr.quarter || addr.neighbourhood || addr.town || addr.village
+            ].filter(Boolean);
+            const uniqueParts = [...new Set(parts)];
+            pt.label = uniqueParts.length > 0 ? uniqueParts.join(' ') : (data.display_name?.split(',').slice(0, 3).join(' ') || `${pt.lat.toFixed(4)}, ${pt.lng.toFixed(4)}`);
+            pt.resolved = true;
+            renderAll();
+          }
+        } catch (_) {
+          pt.label = `${pt.lat.toFixed(4)}, ${pt.lng.toFixed(4)}`;
+        }
+        // Nominatim 무료 정책 준수 (1초 간격)
+        if (i < targets.length - 1) {
+          await new Promise(r => setTimeout(r, 1050));
+        }
+      }
+
+      try {
+        localStorage.setItem('travel_points_v2', JSON.stringify(allPoints));
+      } catch (_) {}
+      setStatus('');
     }
 
     function getDistanceMeters(lat1, lon1, lat2, lon2) {
@@ -336,21 +499,26 @@
           iconAnchor: [12, 12]
         });
         L.marker([pt.lat, pt.lng], { icon })
-          .bindPopup(`<b>#${num} (${pt.dateStr} ${pt.timeStr})</b><br/>사진 ${pt.count}장`)
+          .bindPopup(`<b>#${num} ${pt.label}</b><br/>${pt.dateStr} ${pt.timeStr} (사진 ${pt.count}장)`)
           .addTo(layerGroup);
 
         const timeDisplay = pt.endTimeStr && pt.endTimeStr !== pt.timeStr
           ? `${pt.dateStr} ${pt.timeStr} ~ ${pt.endTimeStr}`
           : `${pt.dateStr} ${pt.timeStr}`;
 
+        const thumbHtml = pt.thumb ? `<img class="thumb" src="${pt.thumb}" alt="썸네일" />` : '';
+
         const item = document.createElement('div');
         item.className = 'item';
         item.innerHTML = `
           <div class="badge">${num}</div>
           <div class="item-body">
-            <div class="item-time">${timeDisplay}</div>
-            <div class="item-loc">${pt.label}</div>
-            <div class="item-sub">촬영 사진 ${pt.count}장 · 터치하여 지도 이동</div>
+            <div class="item-info">
+              <div class="item-time">${timeDisplay}</div>
+              <div class="item-loc">${pt.label}</div>
+              <div class="item-sub">촬영 사진 ${pt.count}장 · 터치하여 지도 이동</div>
+            </div>
+            ${thumbHtml}
           </div>
         `;
         item.onclick = () => map.flyTo([pt.lat, pt.lng], 15);
