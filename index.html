@@ -12,6 +12,7 @@
       --bg: #f5f7fa;
       --card: #ffffff;
       --primary: #2563eb;
+      --indigo: #4338ca;
       --danger: #ef4444;
       --text: #1e293b;
       --sub: #64748b;
@@ -57,11 +58,7 @@
     }
     button.secondary { background: #e2e8f0; color: var(--text); }
     button.danger { background: #fee2e2; color: var(--danger); }
-    .trip-bar {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
+    .trip-bar { display: flex; align-items: center; gap: 6px; }
     .trip-bar select {
       flex: 1;
       height: 32px;
@@ -85,13 +82,9 @@
       border-bottom: 1px solid #bfdbfe;
       z-index: 900;
     }
-    #map {
-      flex: 1;
-      width: 100%;
-      z-index: 1;
-    }
+    #map { flex: 1; width: 100%; z-index: 1; }
     .panel {
-      flex: 1.1;
+      flex: 1.15;
       background: var(--card);
       border-top-left-radius: 18px;
       border-top-right-radius: 18px;
@@ -122,8 +115,8 @@
       cursor: pointer;
     }
     .tab.active { background: var(--primary); color: #fff; }
-    .tab.stats-tab { background: #eef2ff; color: #4338ca; }
-    .tab.stats-tab.active { background: #4338ca; color: #fff; }
+    .tab.stats-tab { background: #eef2ff; color: var(--indigo); }
+    .tab.stats-tab.active { background: var(--indigo); color: #fff; }
     .content-area {
       flex: 1;
       overflow-y: auto;
@@ -204,28 +197,70 @@
       font-weight: 700;
       box-shadow: 0 2px 6px rgba(0,0,0,0.3);
     }
-    /* 통계 대시보드 스타일 */
+    /* 통계 대시보드 & 연도별 뷰 */
+    .scope-toggle {
+      display: flex;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+    .scope-btn {
+      flex: 1;
+      text-align: center;
+      padding: 7px 0;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+      color: var(--sub);
+      cursor: pointer;
+    }
+    .scope-btn.active {
+      background: #fff;
+      color: var(--indigo);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .year-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .year-chips::-webkit-scrollbar { display: none; }
+    .year-chip {
+      padding: 5px 11px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: var(--sub);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .year-chip.active { background: var(--text); color: #fff; }
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .stat-card {
       background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 12px;
+      padding: 11px 12px;
     }
     .stat-label { font-size: 11px; color: var(--sub); margin-bottom: 4px; font-weight: 600; }
     .stat-value { font-size: 18px; font-weight: 800; color: var(--text); }
     .stat-value span { font-size: 12px; font-weight: 600; color: var(--sub); margin-left: 2px; }
-    .stat-section-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text);
+    .stat-section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       margin: 14px 0 8px;
     }
+    .stat-section-title { font-size: 13px; font-weight: 700; color: var(--text); }
     .stat-list {
       background: #f8fafc;
       border: 1px solid var(--border);
@@ -241,7 +276,57 @@
       border-bottom: 1px solid var(--border);
     }
     .stat-row:last-child { border-bottom: none; }
+    .stat-row.clickable { cursor: pointer; }
+    .stat-row.clickable:active { background: #eef2ff; }
     .stat-row-sub { font-size: 12px; color: var(--sub); font-weight: 600; }
+    .progress-wrap {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .progress-bar {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #4338ca);
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+    .rec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .rec-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+    }
+    .rec-card:active { background: #eff6ff; border-color: var(--primary); }
+    .rec-name { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+    .rec-desc { font-size: 11px; color: var(--sub); line-height: 1.4; }
+    .rec-btn {
+      background: var(--indigo);
+      color: #fff;
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 8px;
+    }
   </style>
 </head>
 <body>
@@ -281,6 +366,28 @@
   <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
   <script>
     const STORAGE_KEY = 'travel_trips_v3';
+    const TRIP_COLORS = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#ef4444'];
+
+    // 국내 주요 여행지 추천 목록 (주소 키워드 + 중심 좌표 25km 반경 매칭)
+    const DOMESTIC_SPOTS = [
+      { id: 'seoul', name: '서울', keywords: ['서울'], lat: 37.5665, lng: 126.9780, desc: '도심 야경·전시·미식 투어' },
+      { id: 'busan', name: '부산', keywords: ['부산'], lat: 35.1796, lng: 129.0756, desc: '해운대·광안리 오션뷰와 해산물' },
+      { id: 'jeju', name: '제주', keywords: ['제주', '서귀포'], lat: 33.4996, lng: 126.5312, desc: '오름·해안도로 드라이브와 흑돼지' },
+      { id: 'gangneung', name: '강릉·속초', keywords: ['강릉', '속초', '양양', '고성'], lat: 37.7519, lng: 128.8761, desc: '동해안 바다와 로스터리 카페 거리' },
+      { id: 'gyeongju', name: '경주', keywords: ['경주'], lat: 35.8562, lng: 129.2247, desc: '황리단길·첨성대 야경과 역사 산책' },
+      { id: 'yeosu', name: '여수', keywords: ['여수'], lat: 34.7604, lng: 127.6622, desc: '돌산대교 밤바다와 해상 케이블카' },
+      { id: 'jeonju', name: '전주', keywords: ['전주'], lat: 35.8242, lng: 127.1480, desc: '한옥마을과 남부시장 먹거리' },
+      { id: 'tongyeong', name: '통영·거제', keywords: ['통영', '거제'], lat: 34.8544, lng: 128.4331, desc: '한려수도 다도해 전망과 굴·회' },
+      { id: 'andong', name: '안동', keywords: ['안동'], lat: 36.5684, lng: 128.7294, desc: '하회마을·월영교와 전통 찜닭' },
+      { id: 'chuncheon', name: '춘천·가평', keywords: ['춘천', '가평'], lat: 37.8813, lng: 127.7298, desc: '호반 드라이브와 숲속 힐링' },
+      { id: 'incheon', name: '인천·강화', keywords: ['인천', '강화'], lat: 37.4563, lng: 126.7052, desc: '차이나타운·영종도 낙조와 섬 여행' },
+      { id: 'daejeon', name: '대전·공주', keywords: ['대전', '공주', '부여'], lat: 36.3504, lng: 127.3845, desc: '성심당 빵지순례와 백제 유적' },
+      { id: 'daegu', name: '대구', keywords: ['대구'], lat: 35.8714, lng: 128.6014, desc: '근대골목 투어와 막창·야시장' },
+      { id: 'gwangju', name: '광주·담양', keywords: ['광주', '담양'], lat: 35.1595, lng: 126.8526, desc: '죽녹원 대나무숲과 남도 한정식' },
+      { id: 'taean', name: '태안·보령', keywords: ['태안', '보령', '서산'], lat: 36.7456, lng: 126.2981, desc: '서해안 일몰과 해수욕장 드라이브' },
+      { id: 'changwon', name: '창원·남해', keywords: ['창원', '남해', '진주', '사천'], lat: 35.2280, lng: 128.6811, desc: '남해 독일마을과 남해안 절경' }
+    ];
+
     const map = L.map('map', { zoomControl: false }).setView([36.5, 127.8], 7);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -288,9 +395,15 @@
     }).addTo(map);
 
     let layerGroup = L.layerGroup().addTo(map);
-    let trips = []; // [{ id, title, createdAt, points: [...] }]
+    let trips = [];
     let currentTripId = null;
     let selectedTab = 'ALL'; // 'ALL' | 'YYYY-MM-DD' | 'STATS'
+    let statsScope = 'TRIP'; // 'TRIP' | 'YEAR'
+    let selectedStatsYear = null; // '2026' | 'ALL_YEARS'
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
 
     function setStatus(msg) {
       const el = document.getElementById('statusBanner');
@@ -306,7 +419,6 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(trips));
       } catch (_) {
-        // 용량 초과 시 오래된 여행의 썸네일부터 정리
         const liteTrips = trips.map(t => ({
           ...t,
           points: t.points.map(p => ({ ...p, thumb: t.id === currentTripId ? p.thumb : null }))
@@ -325,24 +437,16 @@
       if (savedV3) {
         trips = JSON.parse(savedV3);
       } else {
-        // 기존 v2 데이터 자동 마이그레이션
         const savedV2 = localStorage.getItem('travel_points_v2');
         if (savedV2) {
           const pts = JSON.parse(savedV2);
           if (pts.length > 0) {
-            trips = [{
-              id: 'trip_' + Date.now(),
-              title: `${pts[0].dateStr} 여행`,
-              createdAt: Date.now(),
-              points: pts
-            }];
+            trips = [{ id: 'trip_' + Date.now(), title: `${pts[0].dateStr} 여행`, createdAt: Date.now(), points: pts }];
             saveTripsToStorage();
           }
         }
       }
-      if (trips.length > 0) {
-        currentTripId = trips[0].id;
-      }
+      if (trips.length > 0) currentTripId = trips[0].id;
     }
 
     function renderTripSelect() {
@@ -352,7 +456,7 @@
         return;
       }
       sel.innerHTML = trips.map(t =>
-        `<option value="${t.id}" ${t.id === currentTripId ? 'selected' : ''}>${t.title} (${t.points.length}곳)</option>`
+        `<option value="${t.id}" ${t.id === currentTripId ? 'selected' : ''}>${escapeHtml(t.title)} (${t.points.length}곳)</option>`
       ).join('');
     }
 
@@ -405,10 +509,7 @@
         text = prompt('단축어에서 복사된 여행 데이터를 여기에 붙여넣기 해주세요:') || '';
       }
       if (!text.trim()) return;
-      if (!text.includes('|')) {
-        alert('올바른 단축어 여행 데이터가 아닙니다.');
-        return;
-      }
+      if (!text.includes('|')) { alert('올바른 단축어 여행 데이터가 아닙니다.'); return; }
       parseShortcutText(text);
     }
 
@@ -416,18 +517,15 @@
       const lines = rawText.split(/[\n;]+/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
       for (const line of lines) {
-        const parts = line.split('|').map(s => s.trim());
-        const [dt, latStr, lngStr, name] = parts;
-        const lat = parseFloat(latStr);
-        const lng = parseFloat(lngStr);
+        const [dt, latStr, lngStr, name] = line.split('|').map(s => s.trim());
+        const lat = parseFloat(latStr), lng = parseFloat(lngStr);
         if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
           parsed.push({
             timestamp: new Date(dt.replace(/-/g, '/')).getTime() || Date.now(),
             hasExifDate: true,
             dateStr: dt.split(' ')[0] || '날짜미상',
             timeStr: dt.split(' ')[1] || '',
-            lat,
-            lng,
+            lat, lng,
             label: name || '주소 확인 중...',
             resolved: Boolean(name),
             thumb: null,
@@ -435,10 +533,7 @@
           });
         }
       }
-      if (parsed.length === 0) {
-        alert('유효한 위치 정보가 포함된 데이터가 없습니다.');
-        return;
-      }
+      if (!parsed.length) { alert('유효한 위치 정보가 포함된 데이터가 없습니다.'); return; }
       createTripFromPoints(clusterPoints(parsed));
     }
 
@@ -471,8 +566,7 @@
             if (w > h) { if (w > maxSize) { h *= maxSize / w; w = maxSize; } }
             else { if (h > maxSize) { w *= maxSize / h; h = maxSize; } }
             const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
+            canvas.width = w; canvas.height = h;
             canvas.getContext('2d').drawImage(img, 0, 0, w, h);
             URL.revokeObjectURL(url);
             resolve(canvas.toDataURL('image/jpeg', 0.65));
@@ -480,9 +574,7 @@
           img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
           img.src = url;
         });
-      } catch (_) {
-        return null;
-      }
+      } catch (_) { return null; }
     }
 
     function clusterPoints(rawPoints) {
@@ -552,12 +644,7 @@
     function createTripFromPoints(points) {
       const defaultTitle = `${points[0].dateStr} 여행`;
       const title = (prompt('새 여행 기록의 제목을 입력하세요:', defaultTitle) || defaultTitle).trim();
-      const newTrip = {
-        id: 'trip_' + Date.now(),
-        title,
-        createdAt: Date.now(),
-        points
-      };
+      const newTrip = { id: 'trip_' + Date.now(), title, createdAt: Date.now(), points };
       trips.unshift(newTrip);
       currentTripId = newTrip.id;
       selectedTab = 'ALL';
@@ -616,12 +703,89 @@
       return meters / 1000;
     }
 
-    function renderStats(points) {
+    function getAvailableYears() {
+      const set = new Set();
+      trips.forEach(t => t.points.forEach(p => {
+        const y = (p.dateStr || '').slice(0, 4);
+        if (/^\d{4}$/.test(y)) set.add(y);
+      }));
+      return [...set].sort((a, b) => b.localeCompare(a));
+    }
+
+    function getYearTripsAndPoints(year) {
+      const matchedTrips = [];
+      const allPts = [];
+      let totalKm = 0;
+
+      trips.forEach(t => {
+        const pts = year === 'ALL_YEARS'
+          ? t.points
+          : t.points.filter(p => (p.dateStr || '').startsWith(year));
+        if (pts.length > 0) {
+          const km = calcPathDistanceKm(pts);
+          totalKm += km;
+          matchedTrips.push({ trip: t, points: pts, km });
+          allPts.push(...pts);
+        }
+      });
+      return { matchedTrips, allPts, totalKm };
+    }
+
+    function getVisitedAndUnvisitedSpots(points) {
+      const visited = [];
+      const unvisited = [];
+      DOMESTIC_SPOTS.forEach(spot => {
+        const hit = points.some(p => {
+          const byText = p.resolved && spot.keywords.some(k => p.label.includes(k));
+          const byDist = getDistanceMeters(p.lat, p.lng, spot.lat, spot.lng) < 25000;
+          return byText || byDist;
+        });
+        if (hit) visited.push(spot);
+        else unvisited.push(spot);
+      });
+      return { visited, unvisited };
+    }
+
+    function focusSpot(spotId) {
+      const spot = DOMESTIC_SPOTS.find(s => s.id === spotId);
+      if (!spot) return;
+      map.flyTo([spot.lat, spot.lng], 11);
+      L.popup()
+        .setLatLng([spot.lat, spot.lng])
+        .setContent(`<b>✨ 추천 여행지: ${spot.name}</b><br/>${spot.desc}`)
+        .openOn(map);
+    }
+
+    function recommendRandomSpot() {
+      const { allPts } = getYearTripsAndPoints(selectedStatsYear);
+      const { unvisited } = getVisitedAndUnvisitedSpots(allPts);
+      if (!unvisited.length) {
+        alert('와우! 국내 주요 여행지 16곳을 모두 다녀오셨습니다!');
+        return;
+      }
+      const pick = unvisited[Math.floor(Math.random() * unvisited.length)];
+      focusSpot(pick.id);
+    }
+
+    function setStatsScope(scope) {
+      statsScope = scope;
+      if (scope === 'YEAR' && !selectedStatsYear) {
+        const years = getAvailableYears();
+        selectedStatsYear = years[0] || 'ALL_YEARS';
+      }
+      renderAll();
+    }
+
+    function setStatsYear(year) {
+      selectedStatsYear = year;
+      renderAll();
+    }
+
+    function renderTripStatsView(points) {
       const totalKm = calcPathDistanceKm(points);
       const days = [...new Set(points.map(p => p.dateStr))];
       const totalPhotos = points.reduce((sum, p) => sum + (p.count || 1), 0);
 
-      // 지역별(시/군/구 단위) 집계
       const regionMap = {};
       points.forEach(p => {
         const key = p.resolved ? p.label.split(' ').slice(0, 2).join(' ') : '주소 확인 중';
@@ -633,7 +797,6 @@
         .sort((a, b) => b[1].spots - a[1].spots || b[1].photos - a[1].photos)
         .slice(0, 5);
 
-      // 일별 요약
       const dailyRows = days.map((d, idx) => {
         const dayPts = points.filter(p => p.dateStr === d);
         const dayKm = calcPathDistanceKm(dayPts);
@@ -648,7 +811,7 @@
 
       const regionRows = topRegions.map(([name, info], idx) => `
         <div class="stat-row">
-          <div><b>${idx + 1}.</b> ${name}</div>
+          <div><b>${idx + 1}.</b> ${escapeHtml(name)}</div>
           <div class="stat-row-sub">${info.spots}곳 · ${info.photos}장</div>
         </div>
       `).join('');
@@ -672,10 +835,106 @@
             <div class="stat-value">${totalPhotos}<span>장</span></div>
           </div>
         </div>
-        <div class="stat-section-title">📍 주요 방문 지역 TOP 5</div>
+        <div class="stat-section-head"><div class="stat-section-title">📍 주요 방문 지역 TOP 5</div></div>
         <div class="stat-list">${regionRows || '<div class="stat-row">데이터 없음</div>'}</div>
-        <div class="stat-section-title">📅 일별 활동 요약</div>
+        <div class="stat-section-head"><div class="stat-section-title">📅 일별 활동 요약</div></div>
         <div class="stat-list">${dailyRows || '<div class="stat-row">데이터 없음</div>'}</div>
+      `;
+    }
+
+    function renderYearlyStatsView() {
+      const years = getAvailableYears();
+      if (!selectedStatsYear || (selectedStatsYear !== 'ALL_YEARS' && !years.includes(selectedStatsYear))) {
+        selectedStatsYear = years[0] || 'ALL_YEARS';
+      }
+
+      const yearChipsHtml = [
+        ...years.map(y => `<div class="year-chip ${selectedStatsYear === y ? 'active' : ''}" onclick="setStatsYear('${y}')">${y}년</div>`),
+        `<div class="year-chip ${selectedStatsYear === 'ALL_YEARS' ? 'active' : ''}" onclick="setStatsYear('ALL_YEARS')">전체 연도</div>`
+      ].join('');
+
+      const { matchedTrips, allPts, totalKm } = getYearTripsAndPoints(selectedStatsYear);
+      const uniqueDays = new Set(allPts.map(p => p.dateStr)).size;
+      const totalPhotos = allPts.reduce((s, p) => s + (p.count || 1), 0);
+
+      // 연도별 방문 지역 집계
+      const regionMap = {};
+      allPts.forEach(p => {
+        const key = p.resolved ? p.label.split(' ').slice(0, 2).join(' ') : '주소 확인 중';
+        if (!regionMap[key]) regionMap[key] = { spots: 0, photos: 0 };
+        regionMap[key].spots += 1;
+        regionMap[key].photos += (p.count || 1);
+      });
+      const topRegions = Object.entries(regionMap)
+        .sort((a, b) => b[1].spots - a[1].spots || b[1].photos - a[1].photos)
+        .slice(0, 6);
+
+      const regionRows = topRegions.map(([name, info], idx) => `
+        <div class="stat-row">
+          <div><b>${idx + 1}.</b> ${escapeHtml(name)}</div>
+          <div class="stat-row-sub">${info.spots}곳 · ${info.photos}장</div>
+        </div>
+      `).join('');
+
+      // 해당 연도 여행 목록 (터치 시 해당 여행으로 이동)
+      const tripRows = matchedTrips.map(({ trip, points, km }) => `
+        <div class="stat-row clickable" onclick="switchTrip('${trip.id}')">
+          <div><b>${escapeHtml(trip.title)}</b></div>
+          <div class="stat-row-sub">${km.toFixed(1)} km · ${points.length}곳 ›</div>
+        </div>
+      `).join('');
+
+      // 미방문 국내 추천 여행지
+      const { visited, unvisited } = getVisitedAndUnvisitedSpots(allPts);
+      const pct = Math.round((visited.length / DOMESTIC_SPOTS.length) * 100);
+      const yearLabel = selectedStatsYear === 'ALL_YEARS' ? '지금까지' : `${selectedStatsYear}년에`;
+
+      const recCards = unvisited.slice(0, 8).map(s => `
+        <div class="rec-card" onclick="focusSpot('${s.id}')">
+          <div class="rec-name">📍 ${s.name}</div>
+          <div class="rec-desc">${s.desc}</div>
+        </div>
+      `).join('');
+
+      return `
+        <div class="year-chips">${yearChipsHtml}</div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">총 여행 횟수</div>
+            <div class="stat-value">${matchedTrips.length}<span>회</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">총 이동 거리</div>
+            <div class="stat-value">${totalKm.toFixed(1)}<span>km</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">여행 일수 / 스팟</div>
+            <div class="stat-value">${uniqueDays}<span>일</span> · ${allPts.length}<span>곳</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">분석된 사진</div>
+            <div class="stat-value">${totalPhotos}<span>장</span></div>
+          </div>
+        </div>
+
+        <div class="stat-section-head">
+          <div class="stat-section-title">🧭 ${yearLabel} 안 가본 국내 추천 여행지</div>
+          <button class="rec-btn" onclick="recommendRandomSpot()">🎲 랜덤 추천</button>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-top">
+            <span>국내 주요 여행지 정복률</span>
+            <span>${visited.length} / ${DOMESTIC_SPOTS.length}곳 (${pct}%)</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>
+        <div class="rec-grid">${recCards || '<div class="empty-state">국내 주요 여행지를 모두 방문했습니다!</div>'}</div>
+
+        <div class="stat-section-head"><div class="stat-section-title">📍 ${yearLabel} 많이 방문한 지역</div></div>
+        <div class="stat-list">${regionRows || '<div class="stat-row">데이터 없음</div>'}</div>
+
+        <div class="stat-section-head"><div class="stat-section-title">🗂️ 포함된 여행 기록 (터치하여 보기)</div></div>
+        <div class="stat-list">${tripRows || '<div class="stat-row">데이터 없음</div>'}</div>
       `;
     }
 
@@ -709,39 +968,74 @@
         </div>
       `;
 
-      const mapPoints = (selectedTab === 'ALL' || selectedTab === 'STATS')
-        ? allPoints
-        : allPoints.filter(p => p.dateStr === selectedTab);
+      // 지도 렌더링: 연도별 통계 모드면 해당 연도의 모든 여행을 색상별로 한 번에 표시
+      if (selectedTab === 'STATS' && statsScope === 'YEAR') {
+        const years = getAvailableYears();
+        if (!selectedStatsYear) selectedStatsYear = years[0] || 'ALL_YEARS';
+        const { matchedTrips } = getYearTripsAndPoints(selectedStatsYear);
+        const allBounds = [];
 
-      const latLngs = [];
-      mapPoints.forEach((pt, idx) => {
-        const num = idx + 1;
-        latLngs.push([pt.lat, pt.lng]);
-        const icon = L.divIcon({
-          className: '',
-          html: `<div class="marker-pin">${num}</div>`,
-          iconSize: [24, 24],
-          iconAnchor: [12, 12]
+        matchedTrips.forEach(({ trip: t, points }, tIdx) => {
+          const color = TRIP_COLORS[tIdx % TRIP_COLORS.length];
+          const latLngs = [];
+          points.forEach((pt, idx) => {
+            latLngs.push([pt.lat, pt.lng]);
+            allBounds.push([pt.lat, pt.lng]);
+            const icon = L.divIcon({
+              className: '',
+              html: `<div class="marker-pin" style="background:${color}">${idx + 1}</div>`,
+              iconSize: [22, 22],
+              iconAnchor: [11, 11]
+            });
+            L.marker([pt.lat, pt.lng], { icon })
+              .bindPopup(`<b>[${escapeHtml(t.title)}] #${idx + 1}</b><br/>${escapeHtml(pt.label)}<br/>${pt.dateStr} ${pt.timeStr}`)
+              .addTo(layerGroup);
+          });
+          if (latLngs.length > 1) {
+            L.polyline(latLngs, { color, weight: 3, opacity: 0.8, dashArray: '5, 5' }).addTo(layerGroup);
+          }
         });
-        L.marker([pt.lat, pt.lng], { icon })
-          .bindPopup(`<b>#${num} ${pt.label}</b><br/>${pt.dateStr} ${pt.timeStr} (사진 ${pt.count}장)`)
-          .addTo(layerGroup);
-      });
+        if (allBounds.length > 0) map.fitBounds(allBounds, { padding: [36, 36] });
+      } else {
+        const mapPoints = (selectedTab === 'ALL' || selectedTab === 'STATS')
+          ? allPoints
+          : allPoints.filter(p => p.dateStr === selectedTab);
 
-      if (latLngs.length > 1) {
-        L.polyline(latLngs, { color: '#2563eb', weight: 3.5, opacity: 0.8, dashArray: '6, 6' }).addTo(layerGroup);
-      }
-      if (latLngs.length > 0) {
-        map.fitBounds(latLngs, { padding: [36, 36] });
+        const latLngs = [];
+        mapPoints.forEach((pt, idx) => {
+          const num = idx + 1;
+          latLngs.push([pt.lat, pt.lng]);
+          const icon = L.divIcon({
+            className: '',
+            html: `<div class="marker-pin">${num}</div>`,
+            iconSize: [24, 24],
+            iconAnchor: [12, 12]
+          });
+          L.marker([pt.lat, pt.lng], { icon })
+            .bindPopup(`<b>#${num} ${escapeHtml(pt.label)}</b><br/>${pt.dateStr} ${pt.timeStr} (사진 ${pt.count}장)`)
+            .addTo(layerGroup);
+        });
+        if (latLngs.length > 1) {
+          L.polyline(latLngs, { color: '#2563eb', weight: 3.5, opacity: 0.8, dashArray: '6, 6' }).addTo(layerGroup);
+        }
+        if (latLngs.length > 0) map.fitBounds(latLngs, { padding: [36, 36] });
       }
 
+      // 하단 콘텐츠 렌더링
       if (selectedTab === 'STATS') {
-        contentEl.innerHTML = renderStats(allPoints);
+        const toggleHtml = `
+          <div class="scope-toggle">
+            <div class="scope-btn ${statsScope === 'TRIP' ? 'active' : ''}" onclick="setStatsScope('TRIP')">이번 여행</div>
+            <div class="scope-btn ${statsScope === 'YEAR' ? 'active' : ''}" onclick="setStatsScope('YEAR')">연도별 전체</div>
+          </div>
+        `;
+        contentEl.innerHTML = toggleHtml + (statsScope === 'YEAR' ? renderYearlyStatsView() : renderTripStatsView(allPoints));
         return;
       }
 
+      const listPoints = selectedTab === 'ALL' ? allPoints : allPoints.filter(p => p.dateStr === selectedTab);
       contentEl.innerHTML = '';
-      mapPoints.forEach((pt, idx) => {
+      listPoints.forEach((pt, idx) => {
         const num = idx + 1;
         const baseTime = pt.endTimeStr && pt.endTimeStr !== pt.timeStr
           ? `${pt.dateStr} ${pt.timeStr} ~ ${pt.endTimeStr}`
@@ -756,7 +1050,7 @@
           <div class="item-body">
             <div class="item-info">
               <div class="item-time">${timeDisplay}</div>
-              <div class="item-loc">${pt.label}</div>
+              <div class="item-loc">${escapeHtml(pt.label)}</div>
               <div class="item-sub">촬영 사진 ${pt.count}장 · 터치하여 지도 이동</div>
             </div>
             ${thumbHtml}
