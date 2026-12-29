@@ -53,3 +53,323 @@
     }
     #map {
       flex: 1.1;
+      width: 100%;
+      z-index: 1;
+    }
+    .panel {
+      flex: 1;
+      background: var(--card);
+      border-top-left-radius: 18px;
+      border-top-right-radius: 18px;
+      box-shadow: 0 -4px 16px rgba(0,0,0,0.06);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 500;
+      margin-top: -12px;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 12px 16px 8px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: var(--sub);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--primary);
+      color: #fff;
+    }
+    .timeline {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px calc(env(safe-area-inset-bottom) + 16px);
+    }
+    .empty-state {
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--sub);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .item {
+      display: flex;
+      gap: 12px;
+      padding-bottom: 16px;
+      position: relative;
+      cursor: pointer;
+    }
+    .item:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      left: 12px;
+      top: 26px;
+      bottom: 0;
+      width: 2px;
+      background: #cbd5e1;
+    }
+    .badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+    .item-body {
+      flex: 1;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .item-time { font-size: 12px; color: var(--primary); font-weight: 600; margin-bottom: 3px; }
+    .item-loc { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+    .item-sub { font-size: 11px; color: var(--sub); }
+    .marker-pin {
+      background: #2563eb;
+      color: white;
+      border: 2px solid white;
+      border-radius: 50%;
+      width: 24px !important;
+      height: 24px !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>트래블 동선 로그</h1>
+    <div class="btn-group">
+      <button class="secondary" onclick="pasteShortcutData()">클립보드 읽기</button>
+      <label class="file-label">
+        사진 선택
+        <input type="file" id="photoInput" accept="image/*" multiple hidden />
+      </label>
+    </div>
+  </header>
+
+  <div id="map"></div>
+
+  <div class="panel">
+    <div class="tabs" id="dayTabs"></div>
+    <div class="timeline" id="timeline">
+      <div class="empty-state">
+        아이폰 <b>단축어</b>를 실행하거나,<br/>
+        우측 상단 <b>[클립보드 읽기]</b> / <b>[사진 선택]</b>을 눌러주세요.
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
+  <script>
+    const map = L.map('map', { zoomControl: false }).setView([36.5, 127.8], 7);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    let layerGroup = L.layerGroup().addTo(map);
+    let allPoints = [];
+    let selectedDay = 'ALL';
+
+    // 1. 단축어 URL 파라미터(?d=날짜|위도|경도;...) 자동 파싱
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const raw = params.get('d');
+      if (raw) {
+        parseShortcutText(decodeURIComponent(raw));
+      } else {
+        const saved = localStorage.getItem('travel_points_v1');
+        if (saved) {
+          allPoints = JSON.parse(saved);
+          renderAll();
+        }
+      }
+    });
+
+    // 2. 단축어 클립보드 데이터 파싱
+    async function pasteShortcutData() {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (!text || !text.includes('|')) {
+          alert('클립보드에 단축어 여행 데이터가 없습니다.');
+          return;
+        }
+        parseShortcutText(text);
+      } catch (e) {
+        alert('클립보드 접근 권한을 허용해 주세요.');
+      }
+    }
+
+    // 포맷: "2026-11-26 14:20|34.6687|135.5013\n2026-11-26 16:05|34.6873|135.5262"
+    function parseShortcutText(rawText) {
+      const lines = rawText.split(/[\n;]+/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      for (const line of lines) {
+        const [dt, latStr, lngStr, name] = line.split('|');
+        const lat = parseFloat(latStr);
+        const lng = parseFloat(lngStr);
+        if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
+          parsed.push({
+            timestamp: new Date(dt.replace(/-/g, '/')).getTime() || Date.now(),
+            dateStr: dt.split(' ')[0] || '날짜미상',
+            timeStr: dt.split(' ')[1] || '',
+            lat,
+            lng,
+            label: name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+            count: 1
+          });
+        }
+      }
+      if (parsed.length === 0) {
+        alert('유효한 위치 정보가 포함된 데이터가 없습니다.');
+        return;
+      }
+      processAndSave(parsed);
+    }
+
+    // 3. 수동 사진 선택 EXIF 처리
+    document.getElementById('photoInput').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+      const extracted = [];
+      for (const file of files) {
+        try {
+          const exif = await exifr.parse(file, ['DateTimeOriginal', 'latitude', 'longitude']);
+          if (exif && exif.latitude && exif.longitude) {
+            const d = exif.DateTimeOriginal ? new Date(exif.DateTimeOriginal) : new Date(file.lastModified);
+            const pad = n => String(n).padStart(2, '0');
+            const dateStr = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+            const timeStr = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            extracted.push({
+              timestamp: d.getTime(),
+              dateStr,
+              timeStr,
+              lat: exif.latitude,
+              lng: exif.longitude,
+              label: `${exif.latitude.toFixed(4)}, ${exif.longitude.toFixed(4)}`,
+              count: 1
+            });
+          }
+        } catch (_) {}
+      }
+      if (!extracted.length) {
+        alert('선택한 사진에서 GPS 위치 정보를 찾지 못했습니다.');
+        return;
+      }
+      processAndSave(extracted);
+    });
+
+    // 시간순 정렬 및 인접 좌표(약 150m 이내 연속 촬영) 클러스터링
+    function processAndSave(rawPoints) {
+      rawPoints.sort((a, b) => a.timestamp - b.timestamp);
+      const clustered = [];
+      for (const pt of rawPoints) {
+        const prev = clustered[clustered.length - 1];
+        if (prev && prev.dateStr === pt.dateStr && getDistanceMeters(prev.lat, prev.lng, pt.lat, pt.lng) < 150) {
+          prev.count += 1;
+          prev.endTimeStr = pt.timeStr;
+        } else {
+          clustered.push({ ...pt });
+        }
+      }
+      allPoints = clustered;
+      localStorage.setItem('travel_points_v1', JSON.stringify(allPoints));
+      selectedDay = 'ALL';
+      renderAll();
+    }
+
+    function getDistanceMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371e3;
+      const p1 = lat1 * Math.PI/180, p2 = lat2 * Math.PI/180;
+      const dp = (lat2-lat1) * Math.PI/180, dl = (lon2-lon1) * Math.PI/180;
+      const a = Math.sin(dp/2)**2 + Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
+
+    function renderAll() {
+      const days = ['ALL', ...new Set(allPoints.map(p => p.dateStr))];
+      const tabsEl = document.getElementById('dayTabs');
+      tabsEl.innerHTML = days.map((d, idx) => `
+        <div class="tab ${selectedDay === d ? 'active' : ''}" onclick="selectDay('${d}')">
+          ${d === 'ALL' ? `전체 (${allPoints.length})` : `Day ${idx} · ${d.slice(5)}`}
+        </div>
+      `).join('');
+
+      const filtered = selectedDay === 'ALL' ? allPoints : allPoints.filter(p => p.dateStr === selectedDay);
+      layerGroup.clearLayers();
+      const latLngs = [];
+      const timelineEl = document.getElementById('timeline');
+      timelineEl.innerHTML = '';
+
+      filtered.forEach((pt, idx) => {
+        const num = idx + 1;
+        latLngs.push([pt.lat, pt.lng]);
+
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="marker-pin">${num}</div>`,
+          iconSize: [24, 24],
+          iconAnchor: [12, 12]
+        });
+        L.marker([pt.lat, pt.lng], { icon })
+          .bindPopup(`<b>#${num} (${pt.dateStr} ${pt.timeStr})</b><br/>사진 ${pt.count}장`)
+          .addTo(layerGroup);
+
+        const timeDisplay = pt.endTimeStr && pt.endTimeStr !== pt.timeStr
+          ? `${pt.dateStr} ${pt.timeStr} ~ ${pt.endTimeStr}`
+          : `${pt.dateStr} ${pt.timeStr}`;
+
+        const item = document.createElement('div');
+        item.className = 'item';
+        item.innerHTML = `
+          <div class="badge">${num}</div>
+          <div class="item-body">
+            <div class="item-time">${timeDisplay}</div>
+            <div class="item-loc">${pt.label}</div>
+            <div class="item-sub">촬영 사진 ${pt.count}장 · 터치하여 지도 이동</div>
+          </div>
+        `;
+        item.onclick = () => map.flyTo([pt.lat, pt.lng], 15);
+        timelineEl.appendChild(item);
+      });
+
+      if (latLngs.length > 1) {
+        L.polyline(latLngs, { color: '#2563eb', weight: 3.5, opacity: 0.8, dashArray: '6, 6' }).addTo(layerGroup);
+      }
+      if (latLngs.length > 0) {
+        map.fitBounds(latLngs, { padding: [40, 40] });
+      }
+    }
+
+    function selectDay(day) {
+      selectedDay = day;
+      renderAll();
+    }
+  </script>
+</body>
+</html>
