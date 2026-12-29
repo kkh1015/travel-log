@@ -196,7 +196,6 @@
     let allPoints = [];
     let selectedDay = 'ALL';
 
-    // 1. 단축어 URL 파라미터(?d=날짜|위도|경도;...) 자동 파싱
     window.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
       const raw = params.get('d');
@@ -211,26 +210,27 @@
       }
     });
 
-    // 2. 단축어 클립보드 데이터 파싱
     async function pasteShortcutData() {
+      let text = '';
       try {
-        const text = await navigator.clipboard.readText();
-        if (!text || !text.includes('|')) {
-          alert('클립보드에 단축어 여행 데이터가 없습니다.');
-          return;
-        }
-        parseShortcutText(text);
+        text = await navigator.clipboard.readText();
       } catch (e) {
-        alert('클립보드 접근 권한을 허용해 주세요.');
+        text = prompt('단축어에서 복사된 여행 데이터를 여기에 붙여넣기(길게 누르기 → 붙여넣기) 해주세요:') || '';
       }
+      if (!text.trim()) return;
+      if (!text.includes('|')) {
+        alert('올바른 단축어 여행 데이터가 아닙니다.');
+        return;
+      }
+      parseShortcutText(text);
     }
 
-    // 포맷: "2026-11-26 14:20|34.6687|135.5013\n2026-11-26 16:05|34.6873|135.5262"
     function parseShortcutText(rawText) {
       const lines = rawText.split(/[\n;]+/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
       for (const line of lines) {
-        const [dt, latStr, lngStr, name] = line.split('|');
+        const parts = line.split('|').map(s => s.trim());
+        const [dt, latStr, lngStr, name] = parts;
         const lat = parseFloat(latStr);
         const lng = parseFloat(lngStr);
         if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
@@ -252,7 +252,6 @@
       processAndSave(parsed);
     }
 
-    // 3. 수동 사진 선택 EXIF 처리
     document.getElementById('photoInput').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files);
       if (!files.length) return;
@@ -284,7 +283,6 @@
       processAndSave(extracted);
     });
 
-    // 시간순 정렬 및 인접 좌표(약 150m 이내 연속 촬영) 클러스터링
     function processAndSave(rawPoints) {
       rawPoints.sort((a, b) => a.timestamp - b.timestamp);
       const clustered = [];
