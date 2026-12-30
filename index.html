@@ -58,6 +58,7 @@
     }
     button.secondary { background: #e2e8f0; color: var(--text); }
     button.danger { background: #fee2e2; color: var(--danger); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     .trip-bar { display: flex; align-items: center; gap: 6px; }
     .trip-bar select {
       flex: 1;
@@ -327,6 +328,145 @@
       padding: 5px 10px;
       border-radius: 8px;
     }
+    /* 사진 필터링 및 검수 모달 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      z-index: 2000;
+      display: none;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-sheet {
+      background: var(--card);
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+      height: 86dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-title { font-size: 15px; font-weight: 700; }
+    .modal-sub { font-size: 11px; color: var(--sub); margin-top: 2px; }
+    .filter-bar {
+      display: flex;
+      gap: 6px;
+      padding: 10px 14px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+      scrollbar-width: none;
+    }
+    .filter-bar::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      padding: 6px 11px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--sub);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .filter-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .review-grid {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      align-content: start;
+    }
+    .review-card {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #e2e8f0;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .review-card.selected {
+      border-color: var(--primary);
+    }
+    .review-card:not(.selected) img {
+      opacity: 0.4;
+      filter: grayscale(40%);
+    }
+    .review-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .review-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--sub);
+    }
+    .review-check {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.45);
+      border: 2px solid #fff;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .review-card.selected .review-check {
+      background: var(--primary);
+    }
+    .review-date {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 14px 6px 4px;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.72));
+      color: #fff;
+      font-size: 10px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .modal-footer {
+      padding: 12px 16px calc(env(safe-area-inset-bottom) + 12px);
+      border-top: 1px solid var(--border);
+      background: var(--card);
+      display: flex;
+      gap: 8px;
+    }
+    .modal-footer .confirm-btn {
+      flex: 1;
+      padding: 12px;
+      font-size: 14px;
+      border-radius: 10px;
+    }
   </style>
 </head>
 <body>
@@ -361,6 +501,24 @@
     </div>
   </div>
 
+  <!-- 사진 기간 필터링 & 사용자 컨펌 모달 -->
+  <div class="modal-overlay" id="reviewModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">동선에 넣을 사진 선택</div>
+          <div class="modal-sub" id="reviewSubtitle">기간을 고른 뒤 불필요한 사진을 터치해 제외하세요.</div>
+        </div>
+        <button class="secondary" onclick="closeReviewModal()">취소</button>
+      </div>
+      <div class="filter-bar" id="reviewFilterBar"></div>
+      <div class="review-grid" id="reviewGrid"></div>
+      <div class="modal-footer">
+        <button class="confirm-btn" id="confirmReviewBtn" onclick="confirmReviewedPhotos()">선택한 0장으로 동선 만들기</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exifr/dist/full.umd.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
@@ -368,7 +526,6 @@
     const STORAGE_KEY = 'travel_trips_v3';
     const TRIP_COLORS = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#ef4444'];
 
-    // 국내 주요 여행지 추천 목록 (주소 키워드 + 중심 좌표 25km 반경 매칭)
     const DOMESTIC_SPOTS = [
       { id: 'seoul', name: '서울', keywords: ['서울'], lat: 37.5665, lng: 126.9780, desc: '도심 야경·전시·미식 투어' },
       { id: 'busan', name: '부산', keywords: ['부산'], lat: 35.1796, lng: 129.0756, desc: '해운대·광안리 오션뷰와 해산물' },
@@ -397,9 +554,14 @@
     let layerGroup = L.layerGroup().addTo(map);
     let trips = [];
     let currentTripId = null;
-    let selectedTab = 'ALL'; // 'ALL' | 'YYYY-MM-DD' | 'STATS'
-    let statsScope = 'TRIP'; // 'TRIP' | 'YEAR'
-    let selectedStatsYear = null; // '2026' | 'ALL_YEARS'
+    let selectedTab = 'ALL';
+    let statsScope = 'TRIP';
+    let selectedStatsYear = null;
+
+    // 검수 모달 상태
+    let pendingPhotos = [];
+    let activePeriodFilter = 'ALL';
+    let reviewSessionId = 0;
 
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -561,7 +723,7 @@
         return await new Promise((resolve) => {
           const img = new Image();
           img.onload = () => {
-            const maxSize = 140;
+            const maxSize = 160;
             let w = img.width, h = img.height;
             if (w > h) { if (w > maxSize) { h *= maxSize / w; w = maxSize; } }
             else { if (h > maxSize) { w *= maxSize / h; h = maxSize; } }
@@ -585,6 +747,7 @@
         if (prev && prev.dateStr === pt.dateStr && getDistanceMeters(prev.lat, prev.lng, pt.lat, pt.lng) < 150) {
           prev.count += 1;
           prev.endTimeStr = pt.timeStr;
+          if (!prev.thumb && pt.thumb) prev.thumb = pt.thumb;
         } else {
           clustered.push({ ...pt });
         }
@@ -592,10 +755,28 @@
       return clustered;
     }
 
+    // 기간 매칭 헬퍼
+    function getStartOfDayMs(daysAgo) {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - daysAgo);
+      return d.getTime();
+    }
+
+    function matchesPeriod(pt, period) {
+      if (period === 'ALL') return true;
+      if (period === 'NONE') return false;
+      if (period === 'TODAY') return pt.timestamp >= getStartOfDayMs(0);
+      if (period === 'WEEK') return pt.timestamp >= getStartOfDayMs(6);
+      if (period === 'MONTH') return pt.timestamp >= getStartOfDayMs(29);
+      return true;
+    }
+
+    // 사진 선택 시 EXIF 추출 -> 검수 모달 오픈
     document.getElementById('photoInput').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files);
       if (!files.length) return;
-      setStatus(`사진 ${files.length}장 분석 중...`);
+      setStatus(`사진 ${files.length}장 위치·날짜 분석 중...`);
 
       const extracted = [];
       for (const file of files) {
@@ -616,30 +797,153 @@
               resolved: false,
               fileRef: file,
               thumb: null,
-              count: 1
+              count: 1,
+              selected: true
             });
           }
         } catch (_) {}
       }
 
+      e.target.value = '';
+      setStatus('');
+
       if (!extracted.length) {
-        setStatus('');
         alert('선택한 사진에서 GPS 위치 정보를 찾지 못했습니다.\n사진 선택 시 하단 [옵션]에서 "위치"가 켜져 있는지 확인해 주세요.');
         return;
       }
 
-      const clustered = clusterPoints(extracted);
-      setStatus('대표 사진 썸네일 생성 중...');
-      for (const item of clustered) {
-        if (item.fileRef) {
-          item.thumb = await createThumbnail(item.fileRef);
-          delete item.fileRef;
+      extracted.sort((a, b) => a.timestamp - b.timestamp);
+      openReviewModal(extracted);
+    });
+
+    function openReviewModal(photos) {
+      reviewSessionId += 1;
+      const mySession = reviewSessionId;
+      pendingPhotos = photos;
+      activePeriodFilter = 'ALL';
+
+      document.getElementById('reviewModal').classList.add('open');
+      renderReviewFilterBar();
+      renderReviewGrid();
+      updateReviewConfirmBtn();
+
+      // 썸네일을 순차적으로 비동기 로드해 화면 멈춤 방지
+      (async () => {
+        for (let i = 0; i < pendingPhotos.length; i++) {
+          if (mySession !== reviewSessionId) return;
+          const pt = pendingPhotos[i];
+          if (pt.fileRef && !pt.thumb) {
+            pt.thumb = await createThumbnail(pt.fileRef);
+            if (mySession !== reviewSessionId) return;
+            const slot = document.getElementById(`review-media-${i}`);
+            if (slot && pt.thumb) {
+              slot.innerHTML = `<img src="${pt.thumb}" alt="미리보기" />`;
+            }
+          }
         }
+      })();
+    }
+
+    function closeReviewModal() {
+      reviewSessionId += 1;
+      pendingPhotos = [];
+      document.getElementById('reviewModal').classList.remove('open');
+    }
+
+    function applyPeriodFilter(period) {
+      activePeriodFilter = period;
+      pendingPhotos.forEach(pt => {
+        pt.selected = matchesPeriod(pt, period);
+      });
+      renderReviewFilterBar();
+      renderReviewGrid();
+      updateReviewConfirmBtn();
+    }
+
+    function toggleReviewPhoto(idx) {
+      const pt = pendingPhotos[idx];
+      if (!pt) return;
+      pt.selected = !pt.selected;
+      activePeriodFilter = 'CUSTOM';
+      renderReviewFilterBar();
+
+      const card = document.getElementById(`review-card-${idx}`);
+      if (card) {
+        card.classList.toggle('selected', pt.selected);
+        const check = card.querySelector('.review-check');
+        if (check) check.textContent = pt.selected ? '✓' : '';
+      }
+      updateReviewConfirmBtn();
+    }
+
+    function renderReviewFilterBar() {
+      const counts = {
+        TODAY: pendingPhotos.filter(p => matchesPeriod(p, 'TODAY')).length,
+        WEEK: pendingPhotos.filter(p => matchesPeriod(p, 'WEEK')).length,
+        MONTH: pendingPhotos.filter(p => matchesPeriod(p, 'MONTH')).length,
+        ALL: pendingPhotos.length
+      };
+      const items = [
+        { key: 'TODAY', label: `오늘 (${counts.TODAY})` },
+        { key: 'WEEK', label: `1주일 (${counts.WEEK})` },
+        { key: 'MONTH', label: `1개월 (${counts.MONTH})` },
+        { key: 'ALL', label: `전체 (${counts.ALL})` },
+        { key: 'NONE', label: '모두 해제' }
+      ];
+      document.getElementById('reviewFilterBar').innerHTML = items.map(it => `
+        <div class="filter-chip ${activePeriodFilter === it.key ? 'active' : ''}" onclick="applyPeriodFilter('${it.key}')">
+          ${it.label}
+        </div>
+      `).join('');
+    }
+
+    function renderReviewGrid() {
+      const grid = document.getElementById('reviewGrid');
+      grid.innerHTML = pendingPhotos.map((pt, idx) => `
+        <div id="review-card-${idx}" class="review-card ${pt.selected ? 'selected' : ''}" onclick="toggleReviewPhoto(${idx})">
+          <div id="review-media-${idx}" style="width:100%;height:100%;">
+            ${pt.thumb ? `<img src="${pt.thumb}" alt="미리보기" />` : `<div class="review-placeholder">로딩 중</div>`}
+          </div>
+          <div class="review-check">${pt.selected ? '✓' : ''}</div>
+          <div class="review-date">${pt.dateStr.slice(5)} ${pt.timeStr}</div>
+        </div>
+      `).join('');
+    }
+
+    function updateReviewConfirmBtn() {
+      const count = pendingPhotos.filter(p => p.selected).length;
+      const btn = document.getElementById('confirmReviewBtn');
+      btn.textContent = count > 0 ? `선택한 ${count}장으로 동선 만들기` : '사진을 1장 이상 선택하세요';
+      btn.disabled = count === 0;
+    }
+
+    async function confirmReviewedPhotos() {
+      const chosen = pendingPhotos.filter(p => p.selected);
+      if (!chosen.length) return;
+
+      reviewSessionId += 1;
+      document.getElementById('reviewModal').classList.remove('open');
+
+      const clustered = clusterPoints(chosen.map(p => ({ ...p })));
+
+      // 아직 썸네일이 생성되지 않은 대표 사진만 빠르게 마저 생성
+      const needThumb = clustered.filter(item => !item.thumb && item.fileRef);
+      if (needThumb.length > 0) {
+        setStatus(`대표 사진 썸네일 마무리 중 (${needThumb.length}장)...`);
+        for (const item of needThumb) {
+          item.thumb = await createThumbnail(item.fileRef);
+        }
+        setStatus('');
       }
 
+      clustered.forEach(item => {
+        delete item.fileRef;
+        delete item.selected;
+      });
+      pendingPhotos = [];
+
       createTripFromPoints(clustered);
-      e.target.value = '';
-    });
+    }
 
     function createTripFromPoints(points) {
       const defaultTitle = `${points[0].dateStr} 여행`;
@@ -857,7 +1161,6 @@
       const uniqueDays = new Set(allPts.map(p => p.dateStr)).size;
       const totalPhotos = allPts.reduce((s, p) => s + (p.count || 1), 0);
 
-      // 연도별 방문 지역 집계
       const regionMap = {};
       allPts.forEach(p => {
         const key = p.resolved ? p.label.split(' ').slice(0, 2).join(' ') : '주소 확인 중';
@@ -876,7 +1179,6 @@
         </div>
       `).join('');
 
-      // 해당 연도 여행 목록 (터치 시 해당 여행으로 이동)
       const tripRows = matchedTrips.map(({ trip, points, km }) => `
         <div class="stat-row clickable" onclick="switchTrip('${trip.id}')">
           <div><b>${escapeHtml(trip.title)}</b></div>
@@ -884,7 +1186,6 @@
         </div>
       `).join('');
 
-      // 미방문 국내 추천 여행지
       const { visited, unvisited } = getVisitedAndUnvisitedSpots(allPts);
       const pct = Math.round((visited.length / DOMESTIC_SPOTS.length) * 100);
       const yearLabel = selectedStatsYear === 'ALL_YEARS' ? '지금까지' : `${selectedStatsYear}년에`;
@@ -968,7 +1269,6 @@
         </div>
       `;
 
-      // 지도 렌더링: 연도별 통계 모드면 해당 연도의 모든 여행을 색상별로 한 번에 표시
       if (selectedTab === 'STATS' && statsScope === 'YEAR') {
         const years = getAvailableYears();
         if (!selectedStatsYear) selectedStatsYear = years[0] || 'ALL_YEARS';
@@ -1021,7 +1321,6 @@
         if (latLngs.length > 0) map.fitBounds(latLngs, { padding: [36, 36] });
       }
 
-      // 하단 콘텐츠 렌더링
       if (selectedTab === 'STATS') {
         const toggleHtml = `
           <div class="scope-toggle">
